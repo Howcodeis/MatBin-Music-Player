@@ -395,8 +395,16 @@ export const musicStatus = defineStore('musicinfo', {
     toggleFavorite(music) {
       if (!music?.id) return
       const index = this.favorite.findIndex(item => item?.id === music.id)
+      // 正在播的队列就是这个收藏列表时，队列要跟着一起改
+      const sameList = this.playType === PLAYTYPE.FAVORITE && this.playQueue.length > 0
+
       if (index > -1) {
         this.favorite.splice(index, 1)
+        if (sameList) {
+          const qi = this.playQueue.findIndex(item => item?.id === music.id)
+          if (qi > -1) this.playQueue.splice(qi, 1)
+          this.playQueueCache = this.playQueue.map(slimSong)
+        }
         normalBack('success', '已取消喜欢')
       } else {
         // 收藏时顺手把封面存下来：
@@ -408,8 +416,14 @@ export const musicStatus = defineStore('musicinfo', {
           music.album?.picUrl ||
           music.cover ||
           (music.id === this.currentMusicInfo.id ? this.currentMusicInfo.cover : '')
+        const item = { ...music, cover: cover || '' }
         // 放最前面，最近收藏的在列表顶部
-        this.favorite.unshift({ ...music, cover: cover || '' })
+        this.favorite.unshift(item)
+        if (sameList) {
+          // 队列末尾追加，不插队，当前播放顺序不受影响
+          this.playQueue.push(item)
+          this.playQueueCache = this.playQueue.map(slimSong)
+        }
         normalBack('success', '已加入我喜欢的音乐')
       }
     },

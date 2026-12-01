@@ -392,12 +392,11 @@ const cyclePlayMode = () => {
       </div>
 
       <!-- 音量：圆形旋钮，点在图标上方弹出；窄屏隐藏，手机用系统音量键 -->
-      <div class="ctl-pop-anchor volume-anchor">
+      <button class="ctl-pop-anchor volume-anchor" @click="togglePanel('volume')">
         <i
           class="iconfont"
           :class="currentVolume > 0 ? 'icon-yinliang' : 'icon-shengyin-jingyin'"
           :title="`音量 ${volumePercent}%`"
-          @click="togglePanel('volume')"
         ></i>
         <Transition name="pop">
           <div v-if="activePanel === 'volume'" class="volume-pop">
@@ -438,15 +437,11 @@ const cyclePlayMode = () => {
             </div>
           </div>
         </Transition>
-      </div>
+      </button>
 
       <!-- 当前播放列表：标明列表来源，点一行即切歌 -->
-      <div class="ctl-pop-anchor">
-        <i
-          class="iconfont icon-bofangliebiao"
-          :title="`播放列表：${activeListName}`"
-          @click="togglePanel('playlist')"
-        ></i>
+      <button class="ctl-pop-anchor" @click="togglePanel('playlist')">
+        <i class="iconfont icon-bofangliebiao" :title="`播放列表：${activeListName}`"></i>
         <Transition name="pop">
           <div v-if="activePanel === 'playlist'" class="playlist-pop">
             <div class="playlist-head">
@@ -469,7 +464,7 @@ const cyclePlayMode = () => {
             </ul>
           </div>
         </Transition>
-      </div>
+      </button>
     </div>
   </div>
 </template>
@@ -698,9 +693,13 @@ const cyclePlayMode = () => {
 .playlist-pop {
   display: flex;
   flex-direction: column;
-  width: 16rem;
+  width: 12rem;
   max-height: 18rem;
   overflow: hidden;
+  /* 按钮在最右边，居中会有一半顶出容器被裁；右对齐贴到容器边上，少挡歌词 */
+  left: auto;
+  right: -4rem;
+  transform: none;
 }
 
 .playlist-head {
@@ -733,6 +732,7 @@ const cyclePlayMode = () => {
   cursor: pointer;
   color: rgba(255, 255, 255, 0.82);
   font-size: 0.75rem;
+  text-align: left;
   transition: background 0.15s ease;
 }
 
@@ -782,7 +782,7 @@ const cyclePlayMode = () => {
     max-height: 14rem;
     /* 窄屏靠右对齐，避免面板被屏幕左边界裁掉 */
     left: auto;
-    right: -0.5rem;
+    right: -2rem;
     transform: none;
   }
 }
