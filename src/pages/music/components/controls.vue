@@ -778,7 +778,7 @@ const cyclePlayMode = () => {
   }
 
   .playlist-pop {
-    width: 13rem;
+    width: 10rem;
     max-height: 14rem;
     /* 窄屏靠右对齐，避免面板被屏幕左边界裁掉 */
     left: auto;
