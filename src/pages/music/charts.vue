@@ -8,6 +8,8 @@ import { formatCount, toThumb } from '@/utils/music'
 import { saveScroll, takeScroll, clearScroll } from '@/composables/useScrollMemory'
 import ListSkeleton from './components/listSkeleton.vue'
 import defaultCover from '@/assets/image/109951173012411790.jpg'
+import ListHeader from './components/listHeader.vue'
+import EmptyState from './components/emptyState.vue'
 
 defineOptions({
   name: 'Charts'
@@ -57,17 +59,11 @@ onActivated(() => {
 </script>
 
 <template>
-  <div ref="wrapRef" class="charts-wrap">
-    <header class="charts-head">
-      <h1 class="charts-title">音乐榜单</h1>
-      <p class="charts-sub">网易云官方榜，每天定时更新</p>
-    </header>
+  <div ref="wrapRef" class="charts-wrap scroll-visible">
+    <ListHeader flush :show-play="false" title="音乐榜单" sub="网易云官方榜，每天定时更新" />
 
     <ListSkeleton v-if="loading" :rows="6" />
-    <div v-else-if="!topLists.length" class="charts-empty">
-      <i class="iconfont icon-sousuo charts-empty__icon" />
-      <p>暂时拿不到榜单，稍后再试</p>
-    </div>
+    <EmptyState v-else-if="!topLists.length" title="暂时拿不到榜单" tip="稍后再试" />
 
     <ul v-else class="charts-grid">
       <li v-for="item in topLists" :key="item.id" class="chart-card" @click="openChart(item)">
@@ -100,23 +96,6 @@ onActivated(() => {
   inset: 0;
   overflow-y: auto;
   padding: 0.85rem 1rem 1.5rem;
-}
-
-.charts-head {
-  padding: 0 0.15rem 0.85rem;
-}
-
-.charts-title {
-  font-size: 1.05rem;
-  font-weight: 600;
-  color: #fff;
-  letter-spacing: 0.04em;
-}
-
-.charts-sub {
-  margin-top: 0.25rem;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.42);
 }
 
 /* 榜单卡片 */
@@ -241,19 +220,4 @@ onActivated(() => {
 }
 
 /* 空状态 */
-.charts-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.4rem;
-  padding: 4rem 0;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
-}
-
-.charts-empty__icon {
-  font-size: 2.2rem;
-  color: rgba(255, 255, 255, 0.26);
-}
 </style>

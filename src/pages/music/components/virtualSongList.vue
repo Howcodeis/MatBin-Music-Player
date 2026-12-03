@@ -218,6 +218,13 @@ defineExpose({
   min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
+  /* 表格列宽按 100% 算，滚动条挤进来会让列错位，这里保持隐藏 */
+  scrollbar-width: none;
+}
+
+.vlist-body::-webkit-scrollbar {
+  width: 0;
+  height: 0;
 }
 
 .vlist-row {

@@ -836,6 +836,12 @@ export const musicStatus = defineStore('musicinfo', {
     async getPlaylistSongsSafe(id, offset = this.searchSettings.playlistOffset) {
       return await getPlaylistSongs(id, this.searchSettings.playlistLimit, offset)
     },
+    // 只取歌单歌曲，不动当前浏览的歌单状态（歌单卡片上直接播用）
+    async fetchPlaylistTracks(id, limit = 100) {
+      if (!id) return []
+      const res = await getPlaylistSongs(id, limit, 0)
+      return Array.isArray(res?.songs) ? res.songs : []
+    },
     // 播放控制
     async togglePlay() {
       if (this.isPlay) {

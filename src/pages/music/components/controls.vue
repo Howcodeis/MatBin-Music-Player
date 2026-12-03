@@ -272,7 +272,7 @@ const cyclePlayMode = () => {
 <template>
   <!-- 歌曲图片信息 -->
   <div
-    class="relative flex items-center h-full w-[40%] max-md:w-[20%] justify-evenly md:justify-start md:pl-8 md:pt-4"
+    class="relative flex items-center h-full w-[40%] max-md:w-[20%] justify-evenly md:justify-start md:pl-8 pt-4"
   >
     <!-- 封面：位置固定，不受文字显隐影响 -->
     <div
@@ -308,7 +308,7 @@ const cyclePlayMode = () => {
   <!-- 进度条 -->
   <div
     id="audioSchedule"
-    class="absolute top-0 left-0 z-30 w-full md:h-6 overflow-visible flex items-center"
+    class="absolute top-0 left-0 z-30 w-full h-6 overflow-visible flex items-center"
     @pointerdown.capture="onProgressPointerDown"
     @mouseenter="handleProgressEnter"
     @mouseleave="handleProgressLeave"
@@ -335,7 +335,7 @@ const cyclePlayMode = () => {
   <!-- 控制栏：歌词页打开时整体平移到正中 -->
   <div
     ref="controlBarRef"
-    class="bar-controls flex justify-around flex-col w-[60%] min-w-[60%] max-md:w-[80%] md:mt-6 md:h-[calc(100%_-_1.5rem)]"
+    class="bar-controls flex justify-around flex-col w-[60%] min-w-[60%] max-md:w-[80%] mt-6 h-[calc(100%_-_1.5rem)]"
     :class="{ 'is-centered': isShowAnimationLyrics }"
   >
     <!-- 播放顺序 / 音量 / 播放列表 -->
@@ -399,7 +399,7 @@ const cyclePlayMode = () => {
           :title="`音量 ${volumePercent}%`"
         ></i>
         <Transition name="pop">
-          <div v-if="activePanel === 'volume'" class="volume-pop">
+          <div v-if="activePanel === 'volume'" class="volume-pop pop--center">
             <div
               ref="knobRef"
               class="volume-knob"
@@ -443,13 +443,13 @@ const cyclePlayMode = () => {
       <button class="ctl-pop-anchor" @click="togglePanel('playlist')">
         <i class="iconfont icon-bofangliebiao" :title="`播放列表：${activeListName}`"></i>
         <Transition name="pop">
-          <div v-if="activePanel === 'playlist'" class="playlist-pop">
+          <div v-if="activePanel === 'playlist'" class="playlist-pop pop--right">
             <div class="playlist-head">
               <span>{{ activeListName }}</span>
               <span class="playlist-count">{{ activePlayList.length }} 首</span>
             </div>
             <div v-if="!activePlayList.length" class="playlist-empty">列表里还没有歌曲</div>
-            <ul v-else ref="playlistRef" class="playlist-items">
+            <ul v-else ref="playlistRef" class="playlist-items scroll-visible">
               <li
                 v-for="row in activePlayList"
                 :key="row.id"
@@ -606,17 +606,29 @@ const cyclePlayMode = () => {
   background-color: rgba(255, 255, 255, 0.18);
 }
 
+/* 弹层外观；定位交给 .pop--center / .pop--right */
 .volume-pop,
 .playlist-pop {
   position: absolute;
   bottom: calc(100% + 0.55rem);
-  left: 50%;
-  transform: translateX(-50%);
   z-index: 45;
   border: 1px solid rgba(255, 255, 255, 0.18);
   border-radius: 0.8rem;
   background: rgba(20, 20, 40, 0.94);
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5);
+}
+
+/* 居中于锚点：按钮处在按钮组中间时用 */
+.pop--center {
+  left: 50%;
+  transform: translateX(-50%);
+}
+
+/* 靠右向左展开：按钮贴着容器右边，居中会被 overflow 裁掉 */
+.pop--right {
+  left: auto;
+  right: -4rem;
+  transform: none;
 }
 
 /* 只过渡透明度，共用 transform 动画会和面板定位打架 */
@@ -696,10 +708,6 @@ const cyclePlayMode = () => {
   width: 12rem;
   max-height: 18rem;
   overflow: hidden;
-  /* 按钮在最右边，居中会有一半顶出容器被裁；右对齐贴到容器边上，少挡歌词 */
-  left: auto;
-  right: -4rem;
-  transform: none;
 }
 
 .playlist-head {

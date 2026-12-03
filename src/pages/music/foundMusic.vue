@@ -5,6 +5,8 @@ import { storeToRefs } from 'pinia'
 import { musicStatus } from '@/store'
 import { PLAYTYPE } from '@/utils/music'
 import { useTableStyle } from '@/composables/useTableStyle'
+import ListHeader from './components/listHeader.vue'
+import EmptyState from './components/emptyState.vue'
 import ListSkeleton from './components/listSkeleton.vue'
 import VirtualSongList from './components/virtualSongList.vue'
 
@@ -68,27 +70,21 @@ onActivated(() => {
 <template>
   <div class="box-border absolute h-full w-full flex flex-col">
     <!-- 每日推荐头部 -->
-    <header class="daily-head shrink-0">
-      <div class="daily-title-wrap">
-        <h1 class="daily-title">每日推荐</h1>
-        <p class="daily-sub">{{ today }} · 根据你的口味生成 · {{ dailySongs.length }} 首</p>
-      </div>
-      <button
-        class="daily-play"
-        type="button"
-        :disabled="!dailySongs.length"
-        title="从第一首开始播放"
-        @click="playAll"
-      >
-        <i class="iconfont icon-bofang"></i>
-        <span>播放全部</span>
-      </button>
-    </header>
+    <ListHeader
+      title="每日推荐"
+      :sub="`${today} · 根据你的口味生成 · ${dailySongs.length} 首`"
+      :can-play="dailySongs.length > 0"
+      @play-all="playAll"
+    />
 
     <!-- 歌曲列表 -->
     <div class="relative flex-1 min-h-0">
       <ListSkeleton v-if="loading" :rows="9" />
-      <div v-else-if="!dailySongs.length" class="daily-empty">暂时获取不到每日推荐，请稍后再试</div>
+      <EmptyState
+        v-else-if="!dailySongs.length"
+        title="暂时拿不到每日推荐"
+        tip="稍后再试，或切到别的页面再回来"
+      />
 
       <VirtualSongList
         v-else
@@ -101,70 +97,4 @@ onActivated(() => {
   </div>
 </template>
 
-<style scoped>
-/* 头部 */
-.daily-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  gap: 0.8rem;
-  padding: 0.75rem 0.9rem 0.65rem;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12);
-}
-
-.daily-title {
-  font-size: 1.35rem;
-  font-weight: 700;
-  letter-spacing: 0.02em;
-  color: #ffffff;
-}
-
-.daily-sub {
-  margin-top: 0.15rem;
-  font-size: 0.7rem;
-  color: rgba(255, 255, 255, 0.55);
-}
-
-.daily-play {
-  flex: 0 0 auto;
-  display: inline-flex;
-  align-items: center;
-  gap: 0.25rem;
-  padding: 0.3rem 0.75rem;
-  margin-right: 0.2rem;
-  border: 1px solid rgba(255, 255, 255, 0.24);
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.12);
-  color: #ffffff;
-  font-size: 0.75rem;
-  cursor: pointer;
-  transition:
-    background 0.2s ease,
-    border-color 0.2s ease,
-    opacity 0.2s ease;
-}
-
-.daily-play:hover {
-  background: rgba(255, 255, 255, 0.22);
-  border-color: rgba(255, 255, 255, 0.4);
-}
-
-.daily-play:disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-}
-
-.daily-play .iconfont {
-  font-size: 0.85rem;
-}
-
-.daily-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 100%;
-  height: 100%;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
-}
-</style>
+<style scoped></style>

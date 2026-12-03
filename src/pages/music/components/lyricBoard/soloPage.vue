@@ -284,6 +284,10 @@ onUnmounted(() => {
   display: none;
 }
 
+.box {
+  scrollbar-width: none;
+}
+
 .flex-center {
   @apply flex justify-center items-center;
 }

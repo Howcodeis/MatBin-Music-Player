@@ -4,8 +4,11 @@ import { defineOptions, nextTick, onActivated, onMounted, ref } from 'vue'
 import { storeToRefs } from 'pinia'
 import { onBeforeRouteLeave, useRouter } from 'vue-router'
 import { musicStatus } from '@/store'
-import { formatCount, toHttps, toThumb } from '@/utils/music'
+import { normalBack } from '@/utils/MessageBack'
+import { PLAYTYPE, formatCount, toHttps, toThumb } from '@/utils/music'
 import { saveScroll, takeScroll, clearScroll } from '@/composables/useScrollMemory'
+import ListHeader from './components/listHeader.vue'
+import EmptyState from './components/emptyState.vue'
 import defaultCover from '@/assets/image/109951173012411790.jpg'
 
 defineOptions({
@@ -13,7 +16,10 @@ defineOptions({
 })
 
 const router = useRouter()
-const { recommendedPlayLists } = storeToRefs(musicStatus())
+const store = musicStatus()
+const { recommendedPlayLists } = storeToRefs(store)
+// 正在拉取歌单歌曲的 id，防止连点
+const playingId = ref('')
 // 区分还在加载和加载完但没数据，否则接口失败会一直停在骨架屏
 const loading = ref(true)
 
@@ -30,6 +36,22 @@ onBeforeRouteLeave(to => {
 
 // 卡片封面实际 200px 左右，取 400 的图够 2x 屏用，别拉原图
 const coverOf = item => toThumb(toHttps(item?.picUrl) || '', 400) || defaultCover
+
+// 卡片上直接播：只取歌曲，不进详情、不改当前浏览的歌单
+const playPlaylist = async (item, event) => {
+  event?.stopPropagation()
+  if (playingId.value) return
+  playingId.value = item.id
+  try {
+    const songs = await store.fetchPlaylistTracks(item.id, 100)
+    if (!songs.length) return normalBack('warning', '这个歌单还没有歌')
+    store.playFromList(songs, songs[0], PLAYTYPE.HOT, item.id)
+  } catch (error) {
+    normalBack('error', '获取歌单歌曲失败，请稍后再试')
+  } finally {
+    playingId.value = ''
+  }
+}
 
 const openPlaylist = item => {
   router.push({
@@ -73,13 +95,13 @@ onActivated(() => {
 </script>
 
 <template>
-  <div ref="wrapRef" class="hot-wrap">
-    <header class="hot-head">
-      <div>
-        <h1 class="hot-title">热门歌单</h1>
-        <p class="hot-sub">为你精选 · 共 {{ recommendedPlayLists.length }} 个歌单</p>
-      </div>
-    </header>
+  <div ref="wrapRef" class="hot-wrap scroll-visible">
+    <ListHeader
+      flush
+      :show-play="false"
+      title="热门歌单"
+      :sub="`为你精选 · 共 ${recommendedPlayLists.length} 个歌单`"
+    />
 
     <!-- 加载骨架：避免一进来是空白 -->
     <div v-if="loading" class="hot-grid">
@@ -93,9 +115,11 @@ onActivated(() => {
     </div>
 
     <!-- 接口失败/无数据：给个明确状态，不要一直卡在骨架屏 -->
-    <div v-else-if="!recommendedPlayLists.length" class="hot-empty">
-      暂时没有推荐歌单，请稍后再试
-    </div>
+    <EmptyState
+      v-else-if="!recommendedPlayLists.length"
+      title="暂时拿不到推荐歌单"
+      tip="稍后再试"
+    />
 
     <div v-else class="hot-grid">
       <article
@@ -111,10 +135,16 @@ onActivated(() => {
             <i class="iconfont icon-bofang"></i>
             {{ formatCount(item.playCount) }}
           </span>
-          <!-- hover 浮现的播放按钮 -->
-          <span class="hot-play" aria-hidden="true">
+          <!-- hover 浮现的播放按钮：直接播整个歌单，不进详情 -->
+          <button
+            class="hot-play"
+            type="button"
+            title="播放全部"
+            :disabled="playingId === item.id"
+            @click.stop="playPlaylist(item, $event)"
+          >
             <i class="iconfont icon-bofang"></i>
-          </span>
+          </button>
         </div>
         <div class="hot-info">
           <h3 class="hot-name" :title="item.name">{{ item.name }}</h3>
@@ -133,26 +163,6 @@ onActivated(() => {
   inset: 0;
   overflow-y: auto;
   padding: 0.75rem 0.9rem 1.2rem;
-}
-
-.hot-head {
-  display: flex;
-  align-items: flex-end;
-  justify-content: space-between;
-  margin-bottom: 0.8rem;
-}
-
-.hot-title {
-  font-size: 1.35rem;
-  font-weight: 700;
-  color: #ffffff;
-  letter-spacing: 0.02em;
-}
-
-.hot-sub {
-  margin-top: 0.15rem;
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.55);
 }
 
 /* 响应式卡片墙：窄屏 2 列，逐步加到 5 列 */
@@ -236,9 +246,12 @@ onActivated(() => {
   justify-content: center;
   width: 1.9rem;
   height: 1.9rem;
+  padding: 0;
+  border: 0;
   border-radius: 9999px;
   background: rgba(255, 255, 255, 0.92);
   color: #1f2937;
+  cursor: pointer;
   opacity: 0;
   transform: translateY(4px) scale(0.9);
   transition:
@@ -246,9 +259,22 @@ onActivated(() => {
     transform 0.25s ease;
 }
 
-.hot-card:hover .hot-play {
+.hot-card:hover .hot-play,
+.hot-play:focus-visible {
   opacity: 1;
   transform: translateY(0) scale(1);
+}
+
+.hot-play:disabled {
+  cursor: wait;
+}
+
+/* 触摸设备/窄屏没有 hover，播放按钮一直显示 */
+@media (hover: none), (max-width: 767.98px) {
+  .hot-play {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
 }
 
 .hot-info {
@@ -280,15 +306,6 @@ onActivated(() => {
   margin-top: 0.1rem;
   font-size: 0.66rem;
   color: rgba(255, 255, 255, 0.4);
-}
-
-.hot-empty {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: 3rem 1rem;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
 }
 
 /* 骨架屏 */

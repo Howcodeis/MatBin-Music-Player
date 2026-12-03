@@ -14,8 +14,54 @@ body {
   list-style: none;
 }
 
+/* 默认隐藏滚动条：只有显式加了 .scroll-visible 的容器才显示 */
 ::-webkit-scrollbar {
   width: 0;
+  height: 0;
+}
+
+* {
+  scrollbar-width: none;
+}
+
+/*
+ * 可见滚动条：播放列表弹层、热门歌单、音乐榜单、歌词面板。
+ * 4px 细条、无上下箭头，只留滑块。
+ */
+.scroll-visible::-webkit-scrollbar {
+  width: 4px;
+  height: 4px;
+}
+
+.scroll-visible::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
+
+.scroll-visible::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.scroll-visible::-webkit-scrollbar-thumb {
+  background: rgba(255, 255, 255, 0.18);
+  border-radius: 2px;
+}
+
+.scroll-visible::-webkit-scrollbar-thumb:hover {
+  background: rgba(255, 255, 255, 0.34);
+}
+
+.scroll-visible {
+  scrollbar-width: auto;
+}
+
+/* Firefox 没有 ::-webkit-scrollbar，只能靠标准属性收窄 */
+@supports not selector(::-webkit-scrollbar) {
+  .scroll-visible {
+    scrollbar-width: thin;
+    scrollbar-color: rgba(255, 255, 255, 0.18) transparent;
+  }
 }
 /* 正在播放的那一行：加底色，序号和歌名提亮 */
 .el-table__body tr.is-playing-row > td.el-table__cell {

@@ -114,7 +114,8 @@ const routes = [
         name: 'artistSongs',
         meta: {
           menu: '歌手热门',
-          depth: 1
+          // 比歌单详情更深一层，从详情点进来要横向推入，而不是同级淡变
+          depth: 2
         },
         component: ArtistSongs
       },

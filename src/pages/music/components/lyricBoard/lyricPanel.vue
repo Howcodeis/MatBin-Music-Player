@@ -98,7 +98,7 @@ onUnmounted(() => {
     <!-- 文字在模糊背景下滚动导致背景失真，出现块状问题 添加will-change-scroll 解决 -->
     <ul
       ref="lyricBoard"
-      class="lyric-board overflow-y-scroll w-[80%] h-full will-change-scroll"
+      class="lyric-board scroll-visible overflow-y-scroll w-[80%] h-full will-change-scroll"
       @wheel="handleMove"
       @touchmove="handleMove"
     >

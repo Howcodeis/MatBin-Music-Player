@@ -285,15 +285,6 @@ const handleClear = () => {
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.45);
 }
 
-.history-panel::-webkit-scrollbar {
-  width: 4px;
-}
-
-.history-panel::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
-  border-radius: 9999px;
-}
-
 .history-head {
   display: flex;
   align-items: center;

@@ -7,6 +7,7 @@ import { musicStatus } from '@/store'
 import { PLAYTYPE, formatCount, toHttps } from '@/utils/music'
 import { useTableStyle, useLoadMore } from '@/composables/useTableStyle'
 import { usePlayListDetailsFilter } from '@/composables/usePlayListDetailsFilter'
+import EmptyState from './components/emptyState.vue'
 import ListSkeleton from './components/listSkeleton.vue'
 import VirtualSongList from './components/virtualSongList.vue'
 import defaultCover from '@/assets/image/109951173012411790.jpg'
@@ -63,6 +64,17 @@ watch(
   { immediate: true }
 )
 
+// 播放全部：按当前筛选结果从头播
+const playAll = () => {
+  if (!filteredPlayListDetails.value.length) return
+  musicStatus().playFromList(
+    filteredPlayListDetails.value,
+    filteredPlayListDetails.value[0],
+    PLAYTYPE.HOT,
+    playlistInfo.value.id
+  )
+}
+
 const playChoose = row => {
   // 刚点过收藏就不算选中歌曲
   if (isJustFavorite()) return
@@ -94,44 +106,68 @@ const goBack = () => {
 
 <template>
   <div class="box-border absolute h-full w-full flex flex-col">
-    <!-- 歌单头部 -->
+    <!-- 歌单头部：左封面，右侧一列放「标题/操作」和「简介」 -->
     <div class="pl-head shrink-0">
       <img class="pl-cover" :src="cover" alt="" loading="lazy" referrerpolicy="no-referrer" />
-      <div class="pl-meta">
-        <h1 class="pl-name" :title="title">{{ title }}</h1>
-        <div class="pl-sub">
-          <span v-if="playlistInfo.creator" class="pl-creator">by {{ playlistInfo.creator }}</span>
-          <span v-if="tags.length" class="pl-tags">
-            <span v-for="tag in tags.slice(0, 3)" :key="tag" class="pl-tag">{{ tag }}</span>
-          </span>
-          <span class="pl-num">{{ playlistInfo.trackCount || playlistSongs.length }} 首</span>
-          <span v-if="playlistInfo.playCount" class="pl-num">
-            播放 {{ formatCount(playlistInfo.playCount) }}
-          </span>
+      <div class="pl-title-row">
+        <div class="pl-title-text">
+          <h1 class="pl-name" :title="title">{{ title }}</h1>
+          <div class="pl-sub">
+            <span v-if="playlistInfo.creator" class="pl-creator">
+              by {{ playlistInfo.creator }}
+            </span>
+            <span v-if="tags.length" class="pl-tags">
+              <span v-for="tag in tags.slice(0, 3)" :key="tag" class="pl-tag">{{ tag }}</span>
+            </span>
+            <span class="pl-num">{{ playlistInfo.trackCount || playlistSongs.length }} 首</span>
+            <span v-if="playlistInfo.playCount" class="pl-num">
+              播放 {{ formatCount(playlistInfo.playCount) }}
+            </span>
+          </div>
         </div>
-        <p v-if="description" class="pl-desc" :title="description">{{ description }}</p>
+        <!-- 操作区：返回在左，播放全部在最右 -->
+        <div class="pl-actions">
+          <button
+            class="pl-back"
+            type="button"
+            title="返回上一页"
+            aria-label="返回上一页"
+            @click="goBack"
+          >
+            <i class="iconfont icon-xiangzuo"></i>
+          </button>
+          <button
+            class="pl-play"
+            type="button"
+            :disabled="!filteredPlayListDetails.length"
+            title="从第一首开始播放"
+            @click="playAll"
+          >
+            <i class="iconfont icon-bofang"></i>
+            <span>播放全部</span>
+          </button>
+        </div>
       </div>
-      <button
-        class="pl-back"
-        type="button"
-        title="返回上一页"
-        aria-label="返回上一页"
-        @click="goBack"
-      >
-        <i class="iconfont icon-xiangzuo"></i>
-      </button>
+
+      <!-- 窄屏才显示：统计挪到简介上方 -->
+      <p class="pl-stats-mobile">
+        {{ playlistInfo.trackCount || playlistSongs.length }} 首
+        <span v-if="playlistInfo.playCount">· 播放 {{ formatCount(playlistInfo.playCount) }}</span>
+      </p>
+      <p v-if="description" class="pl-desc" :title="description">{{ description }}</p>
     </div>
 
     <!-- 歌曲列表 -->
     <div class="relative flex-1 min-h-0">
       <ListSkeleton v-if="loading" :rows="8" />
-      <div v-else-if="!playlistSongs.length" class="pl-empty">该歌单暂无歌曲</div>
+      <EmptyState v-else-if="!playlistSongs.length" title="该歌单暂无歌曲" />
       <!-- 搜到了但没匹配：和「歌单本身没歌」区分开 -->
-      <div v-else-if="!filteredPlayListDetails.length" class="pl-empty">
-        <i class="iconfont icon-sousuo pl-empty__icon" />
-        <p>没有找到「{{ playlistKeyword }}」相关的歌曲</p>
-        <p class="pl-empty__tip">换个歌名、歌手或专辑试试</p>
-      </div>
+      <EmptyState
+        v-else-if="!filteredPlayListDetails.length"
+        icon="icon-sousuo"
+        :title="`没有找到「${playlistKeyword}」相关的歌曲`"
+        tip="换个歌名、歌手或专辑试试"
+      />
 
       <VirtualSongList
         v-else
@@ -152,16 +188,17 @@ const goBack = () => {
 <style scoped>
 /* 歌单头部 */
 .pl-head {
-  position: relative;
-  display: flex;
-  align-items: flex-start;
-  gap: 0.8rem;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  column-gap: 0.8rem;
+  align-items: start;
   padding: 0.75rem 0.9rem 0.7rem;
   border-bottom: 1px solid rgba(255, 255, 255, 0.12);
 }
 
 .pl-cover {
-  flex: 0 0 auto;
+  grid-column: 1;
+  grid-row: 1 / 3;
   width: 72px;
   height: 72px;
   border-radius: 0.6rem;
@@ -177,16 +214,23 @@ const goBack = () => {
   }
 }
 
-.pl-meta {
+/* 右侧第一行：标题/副标题 + 操作按钮 */
+.pl-title-row {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  align-items: flex-start;
+  gap: 0.5rem;
+}
+
+.pl-title-text {
   flex: 1;
   min-width: 0;
-  /* 给右上角返回按钮留出位置 */
-  padding-right: 2.2rem;
 }
 
 .pl-name {
   overflow: hidden;
-  font-size: 1.05rem;
+  font-size: clamp(1.05rem, 2.1vw, 1.35rem);
   font-weight: 700;
   line-height: 1.3;
   color: #ffffff;
@@ -201,7 +245,7 @@ const goBack = () => {
   gap: 0.35rem;
   margin-top: 0.25rem;
   font-size: 0.7rem;
-  color: rgba(209, 213, 219, 0.85);
+  color: rgba(255, 255, 255, 0.55);
 }
 
 .pl-creator {
@@ -210,11 +254,13 @@ const goBack = () => {
 
 .pl-tags {
   display: inline-flex;
+  flex-wrap: wrap;
   gap: 0.25rem;
 }
 
 .pl-tag {
   padding: 0 0.35rem;
+  white-space: nowrap;
   border: 1px solid rgba(255, 255, 255, 0.2);
   border-radius: 9999px;
   font-size: 0.62rem;
@@ -226,23 +272,72 @@ const goBack = () => {
   font-variant-numeric: tabular-nums;
 }
 
+/* 简介：PC 跟在标题行下面，宽度和标题列一致 */
 .pl-desc {
+  grid-column: 2;
+  grid-row: 2;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
-  margin-top: 0.25rem;
+  margin-top: 0.35rem;
   font-size: 0.66rem;
   line-height: 1.4;
   color: rgba(255, 255, 255, 0.45);
 }
 
+/* 窄屏才显示的统计行 */
+.pl-stats-mobile {
+  grid-column: 2;
+  grid-row: 2;
+  display: none;
+  margin-top: 0.3rem;
+  font-size: 0.7rem;
+  color: rgba(255, 255, 255, 0.45);
+  font-variant-numeric: tabular-nums;
+}
+
 /* 返回按钮：贴右上角 */
+.pl-actions {
+  flex: 0 0 auto;
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.pl-play {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.25rem 0.7rem;
+  border: 1px solid rgba(255, 255, 255, 0.24);
+  border-radius: 9999px;
+  background: rgba(255, 255, 255, 0.12);
+  color: #ffffff;
+  font-size: 0.72rem;
+  cursor: pointer;
+  transition:
+    background 0.2s ease,
+    border-color 0.2s ease,
+    opacity 0.2s ease;
+}
+
+.pl-play:hover {
+  background: rgba(255, 255, 255, 0.22);
+  border-color: rgba(255, 255, 255, 0.4);
+}
+
+.pl-play:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.pl-play .iconfont {
+  font-size: 0.8rem;
+}
+
 .pl-back {
-  position: absolute;
-  top: 0.55rem;
-  right: 0.7rem;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -268,33 +363,27 @@ const goBack = () => {
 .pl-back .iconfont {
   font-size: 0.95rem;
 }
+/* 窄屏：封面只占第一行，统计和简介横向铺满 */
+@media (max-width: 767.98px) {
+  .pl-cover {
+    grid-row: 1;
+  }
 
-.pl-empty {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 0.35rem;
-  width: 100%;
-  height: 100%;
-  font-size: 0.8rem;
-  color: rgba(255, 255, 255, 0.5);
-}
+  .pl-stats-mobile {
+    grid-column: 1 / -1;
+    grid-row: 2;
+    display: block;
+    margin-top: 0.5rem;
+  }
 
-.pl-empty__icon {
-  font-size: 2.4rem;
-  color: rgba(255, 255, 255, 0.28);
-  margin-bottom: 0.2rem;
-}
+  .pl-sub .pl-num {
+    display: none;
+  }
 
-.pl-empty__tip {
-  font-size: 0.72rem;
-  color: rgba(255, 255, 255, 0.32);
-}
-
-@media (max-width: 639.98px) {
-  .pl-name {
-    font-size: 0.95rem;
+  .pl-desc {
+    grid-column: 1 / -1;
+    grid-row: 3;
+    margin-top: 0.3rem;
   }
 }
 </style>
