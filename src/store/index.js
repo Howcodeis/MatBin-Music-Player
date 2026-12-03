@@ -420,8 +420,8 @@ export const musicStatus = defineStore('musicinfo', {
         // 放最前面，最近收藏的在列表顶部
         this.favorite.unshift(item)
         if (sameList) {
-          // 队列末尾追加，不插队，当前播放顺序不受影响
-          this.playQueue.push(item)
+          // 队列首追加
+          this.playQueue.unshift(item)
           this.playQueueCache = this.playQueue.map(slimSong)
         }
         normalBack('success', '已加入我喜欢的音乐')
